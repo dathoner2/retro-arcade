@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>复古街机厅 · 贪吃蛇 & 俄罗斯方块</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --panel: #11182c;
+      --panel-2: #18223d;
+      --border: #28365c;
+      --text: #e8eefc;
+      --muted: #8ea0c9;
+      --accent: #38bdf8;
+      --snake: #22c55e;
+      --tetris: #a855f7;
+      --danger: #f43f5e;
+      --gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 40%),
+        radial-gradient(circle at 82% 88%, rgba(168, 85, 247, 0.14), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 780px;
+      padding: 16px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(17, 24, 44, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #22c55e, #38bdf8 55%, #a855f7);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: inline-flex;
+      background: #0b1122;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active[data-game="snake"] {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.25), rgba(16, 185, 129, 0.18));
+      color: #86efac;
+      box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.45);
+    }
+
+    .tab-btn.active[data-game="tetris"] {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.28), rgba(56, 189, 248, 0.18));
+      color: #d8b4fe;
+      box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.5);
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      height: 36px;
+      padding: 0 11px;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Main Stage */
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 220px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .board-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid #243356;
+      background: #060a14;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.65);
+      touch-action: none;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Overlay */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 10, 20, 0.8);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      gap: 12px;
+      transition: opacity 0.18s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-badge {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .overlay h2 {
+      margin: 0;
+      font-size: 26px;
+    }
+
+    .overlay p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+      max-width: 260px;
+    }
+
+    .primary-btn {
+      margin-top: 4px;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 26px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #06101f;
+      background: linear-gradient(135deg, #38bdf8, #4ade80);
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, filter 0.15s;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.07);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Side Panel */
+    .side {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.gold {
+      color: var(--gold);
+    }
+
+    .stat-value.accent {
+      color: var(--accent);
+    }
+
+    .preview-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .preview-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .preview-box canvas {
+      background: #070b16;
+      border-radius: 8px;
+      border: 1px solid #202d4d;
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.96);
+    }
+
+    .help-list {
+      margin: 6px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .help-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    kbd {
+      background: #0a1020;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 6px;
+      font-size: 11px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* Touch / Mobile Controls */
+    .touch-pad {
+      display: none;
+      width: 100%;
+      margin-top: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 2px 0;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 50px);
+      gap: 6px;
+    }
+
+    .pad-btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .pad-btn:active {
+      background: #273761;
+      border-color: var(--accent);
+      transform: scale(0.94);
+    }
+
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 2; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+
+    .action-pad {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      max-width: 150px;
+    }
+
+    .action-pad .pad-btn {
+      height: 50px;
+      font-size: 14px;
+      padding: 0 12px;
+    }
+
+    .action-pad .pad-btn.accent {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(56, 189, 248, 0.28));
+      border-color: rgba(168, 85, 247, 0.6);
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 4px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        padding: 10px 10px 24px;
+      }
+      .stage {
+        grid-template-columns: 1fr;
+      }
+      .side {
+        order: -1;
+      }
+      .stat-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .stat-grid .card {
+        padding: 8px 6px;
+        text-align: center;
+      }
+      .stat-value {
+        font-size: 17px;
+      }
+      .help-card {
+        display: none;
+      }
+      .touch-pad {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">🕹️</div>
+        <div>
+          <h1>复古街机厅</h1>
+          <p>纯前端静态托管 · 电脑键盘 &amp; 手机触屏皆可玩</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" data-game="snake" role="tab">🐍 贪吃蛇</button>
+          <button class="tab-btn" data-game="tetris" role="tab">🧱 俄罗斯方块</button>
+        </div>
+        <button class="icon-btn" id="muteBtn" title="开关音效">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="board-card">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="gameCanvas" width="400" height="400"></canvas>
+          <div class="overlay" id="overlay">
+            <div class="overlay-badge" id="overlayBadge">SNAKE MODE</div>
+            <h2 id="overlayTitle">贪吃蛇</h2>
+            <p id="overlayDesc">方向键 / WASD 控制移动，手机可直接滑动屏幕或点击下方按钮。</p>
+            <button class="primary-btn" id="startBtn">开始游戏</button>
+          </div>
+        </div>
+
+        <!-- Mobile Touch Controls -->
+        <div class="touch-pad" id="touchPad">
+          <div class="dpad">
+            <button class="pad-btn up" data-act="up" aria-label="上">▲</button>
+            <button class="pad-btn left" data-act="left" aria-label="左">◀</button>
+            <button class="pad-btn down" data-act="down" aria-label="下">▼</button>
+            <button class="pad-btn right" data-act="right" aria-label="右">▶</button>
+          </div>
+          <div class="action-pad">
+            <button class="pad-btn accent" id="touchAction1" data-act="rotate">↻ 旋转</button>
+            <button class="pad-btn" id="touchAction2" data-act="drop">⬇ 速降</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <div class="stat-grid">
+          <div class="card">
+            <div class="stat-label">当前分数</div>
+            <div class="stat-value accent" id="scoreVal">0</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">最高分</div>
+            <div class="stat-value gold" id="bestVal">0</div>
+          </div>
+          <div class="card">
+            <div class="stat-label">等级</div>
+            <div class="stat-value" id="levelVal">1</div>
+          </div>
+          <div class="card">
+            <div class="stat-label" id="extraLabel">长度</div>
+            <div class="stat-value" id="extraVal">3</div>
+          </div>
+        </div>
+
+        <!-- Tetris Previews -->
+        <div class="preview-row hidden" id="tetrisPreviews">
+          <div class="preview-box">
+            <div class="stat-label">下一个</div>
+            <canvas id="nextCanvas" width="84" height="84"></canvas>
+          </div>
+          <div class="preview-box">
+            <div class="stat-label">暂存 (C)</div>
+            <canvas id="holdCanvas" width="84" height="84"></canvas>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <button class="ctrl-btn" id="pauseBtn">⏸ 暂停</button>
+          <button class="ctrl-btn" id="restartBtn">↻ 重开</button>
+        </div>
+
+        <div class="card help-card">
+          <div class="stat-label">操作指南</div>
+          <ul class="help-list" id="helpList"></ul>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      Hosted on GitHub Pages · 零后端 · 纯浏览器运行 · 分数保存在本地
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // ================== Simple 8-bit Web Audio ==================
+      const SFX = (() => {
+        let ctx = null;
+        let muted = localStorage.getItem('arcade_muted') === '1';
+
+        function ensureCtx() {
+          if (muted) return null;
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) ctx = new AC();
+          }
+          if (ctx && ctx.state === 'suspended') ctx.resume();
+          return ctx;
+        }
+
+        function tone(freq, dur = 0.08, type = 'square', vol = 0.06, delay = 0) {
+          const c = ensureCtx();
+          if (!c) return;
+          const now = c.currentTime + delay;
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(now);
+          osc.stop(now + dur);
+        }
+
+        return {
+          isMuted: () => muted,
+          toggle() {
+            muted = !muted;
+            localStorage.setItem('arcade_muted', muted ? '1' : '0');
+            return muted;
+          },
+          eat() { tone(523, 0.06, 'square', 0.06); tone(784, 0.08, 'square', 0.06, 0.05); },
+          bonus() { tone(659, 0.06, 'triangle', 0.08); tone(880, 0.06, 'triangle', 0.08, 0.05); tone(1174, 0.12, 'triangle', 0.08, 0.1); },
+          move() { tone(240, 0.025, 'triangle', 0.03); },
+          rotate() { tone(440, 0.04, 'sine', 0.05); },
+          drop() { tone(180, 0.07, 'square', 0.05); },
+          clear(lines) {
+            const notes = lines >= 4 ? [523, 659, 784, 1046] : [440, 587, 784];
+            notes.forEach((n, i) => tone(n, 0.09, 'square', 0.06, i * 0.055));
+          },
+          over() {
+            [330, 294, 247, 196].forEach((n, i) => tone(n, 0.13, 'sawtooth', 0.06, i * 0.09));
+          }
+        };
+      })();
+
+      // ================== DOM Refs ==================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const nextCanvas = document.getElementById('nextCanvas');
+      const nextCtx = nextCanvas.getContext('2d');
+      const holdCanvas = document.getElementById('holdCanvas');
+      const holdCtx = holdCanvas.getContext('2d');
+
+      const overlay = document.getElementById('overlay');
+      const overlayBadge = document.getElementById('overlayBadge');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayDesc = document.getElementById('overlayDesc');
+      const startBtn = document.getElementById('startBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const muteBtn = document.getElementById('muteBtn');
+
+      const scoreVal = document.getElementById('scoreVal');
+      const bestVal = document.getElementById('bestVal');
+      const levelVal = document.getElementById('levelVal');
+      const extraLabel = document.getElementById('extraLabel');
+      const extraVal = document.getElementById('extraVal');
+      const tetrisPreviews = document.getElementById('tetrisPreviews');
+      const helpList = document.getElementById('helpList');
+      const touchAction1 = document.getElementById('touchAction1');
+      const touchAction2 = document.getElementById('touchAction2');
+      const tabBtns = document.querySelectorAll('.tab-btn');
+
+      let activeMode = 'snake';
+      let rafId = null;
+      let lastTime = 0;
+
+      function updateMuteUI() {
+        muteBtn.textContent = SFX.isMuted() ? '🔇' : '🔊';
+      }
+      updateMuteUI();
+
+      function showOverlay(badge, title, desc, btnText = '开始游戏') {
+        overlayBadge.textContent = badge;
+        overlayTitle.textContent = title;
+        overlayDesc.textContent = desc;
+        startBtn.textContent = btnText;
+        overlay.classList.remove('hidden');
+      }
+
+      function hideOverlay() {
+        overlay.classList.add('hidden');
+      }
+
+      function updateStats(score, best, level, extra) {
+        scoreVal.textContent = score;
+        bestVal.textContent = best;
+        levelVal.textContent = level;
+        extraVal.textContent = extra;
+      }
+
+      // ================== GAME 1: SNAKE ==================
+      const SnakeGame = (() => {
+        const GRID = 20;
+        const CELL = 20;
+        const BEST_KEY = 'arcade_snake_best';
+        let snake = [];
+        let dir = { x: 1, y: 0 };
+        let queue = [];
+        let food = { x: 14, y: 10 };
+        let bonus = null; // {x, y, ttl}
+        let score = 0;
+        let best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+        let state = 'idle'; // idle | playing | paused | over
+        let acc = 0;
+        let pulse = 0;
+
+        function getLevel() {
+          return Math.min(12, 1 + Math.floor(score / 80));
+        }
+
+        function getInterval() {
+          return Math.max(68, 155 - (getLevel() - 1) * 8);
+        }
+
+        function spawnCell(occupied) {
+          const free = [];
+          for (let y = 0; y < GRID; y++) {
+            for (let x = 0; x < GRID; x++) {
+              if (!occupied.some(p => p.x === x && p.y === y)) free.push({ x, y });
+            }
+          }
+          return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+        }
+
+        function reset(autoStart = false) {
+          snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
+          dir = { x: 1, y: 0 };
+          queue = [];
+          score = 0;
+          acc = 0;
+          bonus = null;
+          food = spawnCell(snake) || { x: 14, y: 10 };
+          state = autoStart ? 'playing' : 'idle';
+          syncUI();
+          if (autoStart) hideOverlay();
+          else showOverlay('SNAKE MODE', '贪吃蛇', '吃掉红苹果得分，金色星星限时双倍加分！支持键盘方向键 / WASD 或划屏。', '开始游戏');
+          draw();
+        }
+
+        function syncUI() {
+          updateStats(score, best, getLevel(), snake.length);
+          pauseBtn.textContent = state === 'paused' ? '▶ 继续' : '⏸ 暂停';
+        }
+
+        function enqueueDir(nx, ny) {
+          const last = queue.length ? queue[queue.length - 1] : dir;
+          if ((last.x + nx === 0 && last.y + ny === 0) || (last.x === nx && last.y === ny)) return;
+          if (queue.length < 2) queue.push({ x: nx, y: ny });
+        }
+
+        function step() {
+          if (queue.length) dir = queue.shift();
+          const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+          // Wall or self hit
+          const hitWall = head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID;
+          const willEat = head.x === food.x && head.y === food.y;
+          const bodyCheck = willEat ? snake : snake.slice(0, -1);
+          const hitSelf = bodyCheck.some(s => s.x === head.x && s.y === head.y);
+
+          if (hitWall || hitSelf) {
+            state = 'over';
+            SFX.over();
+            syncUI();
+            showOverlay('GAME OVER', `得分：${score}`, score >= best && score > 0 ? '🎉 创造新纪录！按空格或点击再来一局。' : '撞到啦！按空格或点击按钮再来一局。', '再来一局');
+            return;
+          }
+
+          snake.unshift(head);
+
+          if (willEat) {
+            score += 10;
+            SFX.eat();
+            const occ = bonus ? [...snake, bonus] : snake;
+            food = spawnCell(occ);
+            if (!food) {
+              state = 'over';
+              showOverlay('YOU WIN!', `满分通关：${score}`, '太强了，整个棋盘都被你吃满了！', '再玩一局');
+              return;
+            }
+            // Occasionally spawn timed golden bonus
+            if (!bonus && Math.random() < 0.25) {
+              const b = spawnCell([...snake, food]);
+              if (b) bonus = { ...b, ttl: 40 };
+            }
+          } else {
+            snake.pop();
+          }
+
+          if (bonus) {
+            if (head.x === bonus.x && head.y === bonus.y) {
+              score += 30;
+              SFX.bonus();
+              bonus = null;
+            } else {
+              bonus.ttl -= 1;
+              if (bonus.ttl <= 0) bonus = null;
+            }
+          }
+
+          if (score > best) {
+            best = score;
+            localStorage.setItem(BEST_KEY, String(best));
+          }
+          syncUI();
+        }
+
+        function drawRoundedRect(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, r);
+          ctx.fill();
+        }
+
+        function draw() {
+          ctx.fillStyle = '#060a14';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Subtle grid
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+          ctx.lineWidth = 1;
+          for (let i = 1; i < GRID; i++) {
+            ctx.beginPath();
+            ctx.moveTo(i * CELL, 0);
+            ctx.lineTo(i * CELL, canvas.height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, i * CELL);
+            ctx.lineTo(canvas.width, i * CELL);
+            ctx.stroke();
+          }
+
+          // Food
+          if (food) {
+            const cx = food.x * CELL + CELL / 2;
+            const cy = food.y * CELL + CELL / 2;
+            const r = 6.5 + Math.sin(pulse * 5) * 1.1;
+            ctx.save();
+            ctx.shadowColor = '#f43f5e';
+            ctx.shadowBlur = 12;
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fecdd3';
+            ctx.beginPath();
+            ctx.arc(cx - 2, cy - 2, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Bonus Star
+          if (bonus) {
+            const cx = bonus.x * CELL + CELL / 2;
+            const cy = bonus.y * CELL + CELL / 2;
+            const alpha = bonus.ttl < 12 ? (Math.sin(pulse * 16) > 0 ? 1 : 0.35) : 1;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 14;
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 7.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Snake
+          snake.forEach((seg, idx) => {
+            const pad = idx === 0 ? 1.5 : 2.2;
+            const ratio = idx / Math.max(1, snake.length);
+            ctx.fillStyle = idx === 0
+              ? '#4ade80'
+              : `hsl(${148 + ratio * 38}, 74%, ${54 - ratio * 16}%)`;
+            if (idx === 0) {
+              ctx.save();
+              ctx.shadowColor = 'rgba(74, 222, 128, 0.5)';
+              ctx.shadowBlur = 10;
+              drawRoundedRect(seg.x * CELL + pad, seg.y * CELL + pad, CELL - pad * 2, CELL - pad * 2, 6);
+              ctx.restore();
+              // Eyes
+              ctx.fillStyle = '#052e16';
+              const ex1 = seg.x * CELL + (dir.x === 1 ? 13 : dir.x === -1 ? 5 : 6);
+              const ey1 = seg.y * CELL + (dir.y === 1 ? 13 : dir.y === -1 ? 5 : 6);
+              const ex2 = seg.x * CELL + (dir.x === 1 ? 13 : dir.x === -1 ? 5 : 14);
+              const ey2 = seg.y * CELL + (dir.y === 1 ? 13 : dir.y === -1 ? 5 : 14);
+              ctx.beginPath();
+              ctx.arc(ex1, ey1, 2.1, 0, Math.PI * 2);
+              ctx.arc(ex2, ey2, 2.1, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              drawRoundedRect(seg.x * CELL + pad, seg.y * CELL + pad, CELL - pad * 2, CELL - pad * 2, 4.5);
+            }
+          });
+        }
+
+        return {
+          activate() {
+            canvas.width = 400;
+            canvas.height = 400;
+            extraLabel.textContent = '长度';
+            tetrisPreviews.classList.add('hidden');
+            touchAction1.textContent = '⏸ 暂停';
+            touchAction1.dataset.act = 'pause';
+            touchAction2.textContent = '↻ 重开';
+            touchAction2.dataset.act = 'restart';
+            helpList.innerHTML = `
+              <li><span>移动方向</span><span><kbd>↑↓←→</kbd> / <kbd>WASD</kbd></span></li>
+              <li><span>暂停 / 继续</span><span><kbd>Space</kbd> / <kbd>P</kbd></span></li>
+              <li><span>重新开始</span><span><kbd>R</kbd></span></li>
+              <li><span>金色星星</span><span>限时 +30 分</span></li>
+            `;
+            reset(false);
+          },
+          startOrResume() {
+            if (state === 'idle' || state === 'over') reset(true);
+            else if (state === 'paused') {
+              state = 'playing';
+              hideOverlay();
+              syncUI();
+            }
+          },
+          togglePause() {
+            if (state === 'playing') {
+              state = 'paused';
+              syncUI();
+              showOverlay('PAUSED', '游戏已暂停', '按空格键或点击下方按钮继续。', '继续游戏');
+            } else if (state === 'paused') {
+              this.startOrResume();
+            }
+          },
+          restart() { reset(true); },
+          update(dt) {
+            pulse += dt / 1000;
+            if (state === 'playing') {
+              acc += dt;
+              const interval = getInterval();
+              while (acc >= interval) {
+                acc -= interval;
+                step();
+                if (state !== 'playing') break;
+              }
+            }
+            draw();
+          },
+          action(act) {
+            if (act === 'pause') return this.togglePause();
+            if (act === 'restart') return this.restart();
+            if (state === 'idle') this.startOrResume();
+            if (state !== 'playing') return;
+            if (act === 'up') enqueueDir(0, -1);
+            if (act === 'down') enqueueDir(0, 1);
+            if (act === 'left') enqueueDir(-1, 0);
+            if (act === 'right') enqueueDir(1, 0);
+          },
+          getState: () => state
+        };
+      })();
+
+      // ================== GAME 2: TETRIS ==================
+      const TetrisGame = (() => {
+        const COLS = 10;
+        const ROWS = 20;
+        const CELL = 26; // 260 x 520
+        const BEST_KEY = 'arcade_tetris_best';
+
+        const SHAPES = {
+          I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+          O: [[1,1],[1,1]],
+          T: [[0,1,0],[1,1,1],[0,0,0]],
+          S: [[0,1,1],[1,1,0],[0,0,0]],
+          Z: [[1,1,0],[0,1,1],[0,0,0]],
+          J: [[1,0,0],[1,1,1],[0,0,0]],
+          L: [[0,0,1],[1,1,1],[0,0,0]],
+        };
+        const COLORS = {
+          I: '#22d3ee',
+          O: '#facc15',
+          T: '#c084fc',
+          S: '#4ade80',
+          Z: '#fb7185',
+          J: '#60a5fa',
+          L: '#fb923c',
+        };
+        const LINE_SCORES = [0, 100, 300, 500, 800];
+
+        let board = [];
+        let bag = [];
+        let current = null;
+        let nextType = null;
+        let holdType = null;
+        let canHold = true;
+        let score = 0;
+        let lines = 0;
+        let best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+        let state = 'idle';
+        let dropAcc = 0;
+        let flashRows = [];
+        let flashTimer = 0;
+
+        function getLevel() {
+          return Math.min(15, 1 + Math.floor(lines / 10));
+        }
+
+        function getDropInterval() {
+          return Math.max(90, 760 - (getLevel() - 1) * 52);
+        }
+
+        function cloneMatrix(m) {
+          return m.map(r => r.slice());
+        }
+
+        function rotateCW(m) {
+          const N = m.length;
+          const res = Array.from({ length: N }, () => Array(N).fill(0));
+          for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+              res[x][N - 1 - y] = m[y][x];
+            }
+          }
+          return res;
+        }
+
+        function refillBag() {
+          const types = Object.keys(SHAPES);
+          for (let i = types.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [types[i], types[j]] = [types[j], types[i]];
+          }
+          bag.push(...types);
+        }
+
+        function popType() {
+          if (bag.length === 0) refillBag();
+          return bag.pop();
+        }
+
+        function makePiece(type) {
+          const matrix = cloneMatrix(SHAPES[type]);
+          return {
+            type,
+            matrix,
+            x: Math.floor((COLS - matrix[0].length) / 2),
+            y: type === 'I' ? -1 : 0,
+          };
+        }
+
+        function collides(p, ox = 0, oy = 0, mat = p.matrix) {
+          for (let y = 0; y < mat.length; y++) {
+            for (let x = 0; x < mat[y].length; x++) {
+              if (!mat[y][x]) continue;
+              const nx = p.x + x + ox;
+              const ny = p.y + y + oy;
+              if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+              if (ny >= 0 && board[ny][nx]) return true;
+            }
+          }
+          return false;
+        }
+
+        function spawnNext() {
+          const type = nextType || popType();
+          nextType = popType();
+          current = makePiece(type);
+          canHold = true;
+          drawMini(nextCtx, nextType);
+          drawMini(holdCtx, holdType);
+          if (collides(current, 0, 0)) {
+            state = 'over';
+            SFX.over();
+            syncUI();
+            showOverlay('GAME OVER', `得分：${score}`, `共消除 ${lines} 行！按空格或点击按钮再来一局。`, '再来一局');
+          }
+        }
+
+        function lockPiece() {
+          current.matrix.forEach((row, y) => {
+            row.forEach((v, x) => {
+              if (v) {
+                const by = current.y + y;
+                const bx = current.x + x;
+                if (by >= 0 && by < ROWS && bx >= 0 && bx < COLS) {
+                  board[by][bx] = current.type;
+                }
+              }
+            });
+          });
+
+          // Find full rows
+          const full = [];
+          for (let y = ROWS - 1; y >= 0; y--) {
+            if (board[y].every(Boolean)) full.push(y);
+          }
+
+          if (full.length > 0) {
+            flashRows = full;
+            flashTimer = 140;
+            SFX.clear(full.length);
+            const lv = getLevel();
+            score += LINE_SCORES[full.length] * lv;
+            lines += full.length;
+            if (score > best) {
+              best = score;
+              localStorage.setItem(BEST_KEY, String(best));
+            }
+            // Remove rows
+            const kept = board.filter((_, idx) => !full.includes(idx));
+            while (kept.length < ROWS) kept.unshift(Array(COLS).fill(null));
+            board = kept;
+          } else {
+            SFX.drop();
+          }
+
+          syncUI();
+          spawnNext();
+        }
+
+        function reset(autoStart = false) {
+          board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+          bag = [];
+          holdType = null;
+          canHold = true;
+          score = 0;
+          lines = 0;
+          dropAcc = 0;
+          flashRows = [];
+          flashTimer = 0;
+          nextType = popType();
+          current = makePiece(popType());
+          drawMini(nextCtx, nextType);
+          drawMini(holdCtx, holdType);
+          state = autoStart ? 'playing' : 'idle';
+          syncUI();
+          if (autoStart) hideOverlay();
+          else showOverlay('TETRIS MODE', '俄罗斯方块', '支持 7-Bag 公平发牌、落点幽灵投影、C 键暂存和空格一键速降！', '开始游戏');
+          draw();
+        }
+
+        function syncUI() {
+          updateStats(score, best, getLevel(), lines);
+          pauseBtn.textContent = state === 'paused' ? '▶ 继续' : '⏸ 暂停';
+        }
+
+        function move(dx, dy) {
+          if (!current) return false;
+          if (!collides(current, dx, dy)) {
+            current.x += dx;
+            current.y += dy;
+            if (dx !== 0) SFX.move();
+            return true;
+          }
+          return false;
+        }
+
+        function rotate() {
+          if (!current || current.type === 'O') return;
+          const rotated = rotateCW(current.matrix);
+          const kicks = [0, -1, 1, -2, 2];
+          for (const kx of kicks) {
+            if (!collides(current, kx, 0, rotated)) {
+              current.matrix = rotated;
+              current.x += kx;
+              SFX.rotate();
+              return;
+            }
+          }
+        }
+
+        function hardDrop() {
+          if (!current) return;
+          let dist = 0;
+          while (!collides(current, 0, dist + 1)) dist++;
+          current.y += dist;
+          score += dist * 2;
+          if (score > best) {
+            best = score;
+            localStorage.setItem(BEST_KEY, String(best));
+          }
+          dropAcc = 0;
+          lockPiece();
+        }
+
+        function hold() {
+          if (!current || !canHold) return;
+          SFX.rotate();
+          const prevHold = holdType;
+          holdType = current.type;
+          canHold = false;
+          if (prevHold) {
+            current = makePiece(prevHold);
+          } else {
+            const type = nextType;
+            nextType = popType();
+            current = makePiece(type);
+          }
+          drawMini(nextCtx, nextType);
+          drawMini(holdCtx, holdType);
+        }
+
+        function drawBlock(context, px, py, size, color, ghost = false) {
+          const pad = 1.5;
+          context.save();
+          if (ghost) {
+            context.strokeStyle = color;
+            context.globalAlpha = 0.32;
+            context.lineWidth = 1.6;
+            context.strokeRect(px + pad + 1, py + pad + 1, size - pad * 2 - 2, size - pad * 2 - 2);
+            context.restore();
+            return;
+          }
+          context.fillStyle = color;
+          context.beginPath();
+          context.roundRect(px + pad, py + pad, size - pad * 2, size - pad * 2, 4);
+          context.fill();
+          // Top-left bevel highlight
+          context.fillStyle = 'rgba(255, 255, 255, 0.28)';
+          context.fillRect(px + pad + 2, py + pad + 2, size - pad * 2 - 4, 3);
+          context.restore();
+        }
+
+        function drawMini(miniCtx, type) {
+          miniCtx.clearRect(0, 0, 84, 84);
+          if (!type) return;
+          const m = SHAPES[type];
+          const size = 16;
+          // Compute bounding box
+          let minX = 9, maxX = -1, minY = 9, maxY = -1;
+          m.forEach((row, y) => row.forEach((v, x) => {
+            if (v) {
+              minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+            }
+          }));
+          const bw = (maxX - minX + 1) * size;
+          const bh = (maxY - minY + 1) * size;
+          const ox = (84 - bw) / 2 - minX * size;
+          const oy = (84 - bh) / 2 - minY * size;
+          m.forEach((row, y) => row.forEach((v, x) => {
+            if (v) drawBlock(miniCtx, ox + x * size, oy + y * size, size, COLORS[type]);
+          }));
+        }
+
+        function draw() {
+          ctx.fillStyle = '#060a14';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Grid lines
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+          ctx.lineWidth = 1;
+          for (let x = 1; x < COLS; x++) {
+            ctx.beginPath();
+            ctx.moveTo(x * CELL, 0);
+            ctx.lineTo(x * CELL, canvas.height);
+            ctx.stroke();
+          }
+          for (let y = 1; y < ROWS; y++) {
+            ctx.beginPath();
+            ctx.moveTo(0, y * CELL);
+            ctx.lineTo(canvas.width, y * CELL);
+            ctx.stroke();
+          }
+
+          // Locked board
+          for (let y = 0; y < ROWS; y++) {
+            for (let x = 0; x < COLS; x++) {
+              const t = board[y][x];
+              if (t) drawBlock(ctx, x * CELL, y * CELL, CELL, COLORS[t]);
+            }
+          }
+
+          // Current + Ghost piece
+          if (current) {
+            let ghostDy = 0;
+            while (!collides(current, 0, ghostDy + 1)) ghostDy++;
+            current.matrix.forEach((row, y) => {
+              row.forEach((v, x) => {
+                if (!v) return;
+                const gx = current.x + x;
+                const gy = current.y + y + ghostDy;
+                if (gy >= 0) drawBlock(ctx, gx * CELL, gy * CELL, CELL, COLORS[current.type], true);
+              });
+            });
+            current.matrix.forEach((row, y) => {
+              row.forEach((v, x) => {
+                if (!v) return;
+                const px = current.x + x;
+                const py = current.y + y;
+                if (py >= 0) drawBlock(ctx, px * CELL, py * CELL, CELL, COLORS[current.type]);
+              });
+            });
+          }
+
+          // Flash effect on line clear
+          if (flashTimer > 0) {
+            ctx.fillStyle = `rgba(255, 255, 255, ${(flashTimer / 140) * 0.45})`;
+            flashRows.forEach(r => ctx.fillRect(0, r * CELL, canvas.width, CELL));
+          }
+        }
+
+        return {
+          activate() {
+            canvas.width = COLS * CELL;
+            canvas.height = ROWS * CELL;
+            extraLabel.textContent = '消行';
+            tetrisPreviews.classList.remove('hidden');
+            touchAction1.textContent = '↻ 旋转';
+            touchAction1.dataset.act = 'rotate';
+            touchAction2.textContent = '⬇ 速降';
+            touchAction2.dataset.act = 'drop';
+            helpList.innerHTML = `
+              <li><span>左右移动</span><span><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd></span></li>
+              <li><span>旋转方块</span><span><kbd>↑</kbd> / <kbd>W</kbd></span></li>
+              <li><span>软降 / 硬降</span><span><kbd>↓</kbd> / <kbd>Space</kbd></span></li>
+              <li><span>暂存 / 暂停</span><span><kbd>C</kbd> / <kbd>P</kbd></span></li>
+            `;
+            reset(false);
+          },
+          startOrResume() {
+            if (state === 'idle' || state === 'over') reset(true);
+            else if (state === 'paused') {
+              state = 'playing';
+              hideOverlay();
+              syncUI();
+            }
+          },
+          togglePause() {
+            if (state === 'playing') {
+              state = 'paused';
+              syncUI();
+              showOverlay('PAUSED', '游戏已暂停', '按 P 键或点击下方按钮继续。', '继续游戏');
+            } else if (state === 'paused') {
+              this.startOrResume();
+            }
+          },
+          restart() { reset(true); },
+          update(dt) {
+            if (flashTimer > 0) flashTimer = Math.max(0, flashTimer - dt);
+            if (state === 'playing') {
+              dropAcc += dt;
+              const interval = getDropInterval();
+              if (dropAcc >= interval) {
+                dropAcc = 0;
+                if (!move(0, 1)) lockPiece();
+              }
+            }
+            draw();
+          },
+          action(act) {
+            if (act === 'pause') return this.togglePause();
+            if (act === 'restart') return this.restart();
+            if (state === 'idle') this.startOrResume();
+            if (state !== 'playing') return;
+            if (act === 'left') move(-1, 0);
+            if (act === 'right') move(1, 0);
+            if (act === 'down') {
+              if (move(0, 1)) {
+                score += 1;
+                if (score > best) {
+                  best = score;
+                  localStorage.setItem(BEST_KEY, String(best));
+                }
+                syncUI();
+                dropAcc = 0;
+              } else {
+                lockPiece();
+              }
+            }
+            if (act === 'up' || act === 'rotate') rotate();
+            if (act === 'drop') hardDrop();
+            if (act === 'hold') hold();
+          },
+          getState: () => state
+        };
+      })();
+
+      function currentGame() {
+        return activeMode === 'snake' ? SnakeGame : TetrisGame;
+      }
+
+      function switchGame(mode) {
+        activeMode = mode;
+        tabBtns.forEach(b => b.classList.toggle('active', b.dataset.game === mode));
+        currentGame().activate();
+      }
+
+      // ================== Events ==================
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchGame(btn.dataset.game));
+      });
+
+      startBtn.addEventListener('click', () => currentGame().startOrResume());
+      pauseBtn.addEventListener('click', () => currentGame().togglePause());
+      restartBtn.addEventListener('click', () => currentGame().restart());
+      muteBtn.addEventListener('click', () => {
+        SFX.toggle();
+        updateMuteUI();
+      });
+
+      // Keyboard
+      window.addEventListener('keydown', (e) => {
+        const key = e.key;
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(key)) {
+          e.preventDefault();
+        }
+        const g = currentGame();
+        if (key === ' ') {
+          if (g.getState() === 'idle' || g.getState() === 'over') {
+            g.startOrResume();
+          } else if (activeMode === 'tetris') {
+            if (g.getState() === 'paused') g.startOrResume();
+            else g.action('drop');
+          } else {
+            g.togglePause();
+          }
+          return;
+        }
+        const lower = key.toLowerCase();
+        if (lower === 'p') return g.togglePause();
+        if (lower === 'r') return g.restart();
+        if (lower === 'c' || key === 'Shift') return g.action('hold');
+        if (key === 'ArrowUp' || lower === 'w') return g.action('up');
+        if (key === 'ArrowDown' || lower === 's') return g.action('down');
+        if (key === 'ArrowLeft' || lower === 'a') return g.action('left');
+        if (key === 'ArrowRight' || lower === 'd') return g.action('right');
+      }, { passive: false });
+
+      // Touch buttons
+      document.querySelectorAll('.pad-btn').forEach(btn => {
+        const trigger = (ev) => {
+          ev.preventDefault();
+          currentGame().action(btn.dataset.act);
+        };
+        btn.addEventListener('pointerdown', trigger);
+      });
+
+      // Touch swipe on canvas
+      let touchStart = null;
+      const canvasWrap = document.getElementById('canvasWrap');
+      canvasWrap.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+      }, { passive: true });
+
+      canvasWrap.addEventListener('touchend', (e) => {
+        if (!touchStart || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStart.x;
+        const dy = e.changedTouches[0].clientY - touchStart.y;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        touchStart = null;
+        if (Math.max(absX, absY) < 22) {
+          if (activeMode === 'tetris' && currentGame().getState() === 'playing') {
+            currentGame().action('rotate');
+          }
+          return;
+        }
+        if (absX > absY) currentGame().action(dx > 0 ? 'right' : 'left');
+        else currentGame().action(dy > 0 ? 'down' : 'up');
+      }, { passive: true });
+
+      // Main loop
+      function loop(now) {
+        const dt = Math.min(100, now - lastTime);
+        lastTime = now;
+        currentGame().update(dt);
+        rafId = requestAnimationFrame(loop);
+      }
+
+      switchGame('snake');
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
